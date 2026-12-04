@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Host: https://www.onesash.co.in
+Sitemap: https://www.onesash.co.in/sitemap.xml

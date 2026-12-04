@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-server/
+.env
+.env.local
+.data/
+*.log
+.DS_Store
+Thumbs.db
+
+# asset pipeline scratch
+_staging/candidates/
+__pycache__/
+*.pyc

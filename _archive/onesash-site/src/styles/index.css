@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--os-obsidian);
+    color: var(--os-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--os-ivory);
+    color: var(--os-ink);
+    overflow-x: clip;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background-color: var(--os-accent);
+    color: #ffffff;
+  }
+
+  /* Consistent accessible focus outlines */
+  :focus-visible {
+    outline: 2px solid var(--os-accent-bright);
+    outline-offset: 2px;
+  }
+}
+
+/* Architectural Drafting Grid Texture */
+.bg-drafting-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-drafting-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(18, 20, 24, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 20, 24, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Subtle section reveal baseline when motion is reduced */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
