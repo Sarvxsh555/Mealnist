@@ -1,8 +1,11 @@
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
+import healthHandler from "../api/health";
+import subscribeHandler from "../api/subscribe";
 import { createApp } from "./app";
 import { SubscriberStore } from "./store";
 import { validateSubscribe } from "./subscribe";
@@ -50,5 +53,45 @@ describe("POST /api/subscribe", () => {
   it("serves a health check", async () => {
     const res = await request(app).get("/api/health");
     expect(res.body.ok).toBe(true);
+  });
+});
+
+describe("Vercel serverless handlers", () => {
+  it("handles GET /api/health and rejects non-GET with 405", async () => {
+    const srv = http.createServer((req, res) => healthHandler(req, res));
+    const okRes = await request(srv).get("/api/health");
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.ok).toBe(true);
+    expect(okRes.headers["x-content-type-options"]).toBe("nosniff");
+
+    const postRes = await request(srv).post("/api/health");
+    expect(postRes.status).toBe(405);
+  });
+
+  it("handles POST /api/subscribe and method validation using writable DATA_DIR", async () => {
+    const prevDir = process.env.DATA_DIR;
+    const serverlessDir = fs.mkdtempSync(path.join(os.tmpdir(), "melanist-vercel-"));
+    process.env.DATA_DIR = serverlessDir;
+    try {
+      const srv = http.createServer((req, res) => void subscribeHandler(req, res));
+      const getRes = await request(srv).get("/api/subscribe");
+      expect(getRes.status).toBe(405);
+
+      const postRes = await request(srv)
+        .post("/api/subscribe")
+        .send({ email: "vercel@example.com", consent: true, source: "drop02" });
+      expect(postRes.status).toBe(201);
+      expect(postRes.body).toEqual({ ok: true, alreadySubscribed: false });
+
+      const dupRes = await request(srv)
+        .post("/api/subscribe")
+        .send({ email: "VERCEL@example.com", consent: true });
+      expect(dupRes.status).toBe(200);
+      expect(dupRes.body.alreadySubscribed).toBe(true);
+    } finally {
+      if (prevDir === undefined) delete process.env.DATA_DIR;
+      else process.env.DATA_DIR = prevDir;
+      fs.rmSync(serverlessDir, { recursive: true, force: true });
+    }
   });
 });

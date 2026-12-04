@@ -1,8 +1,9 @@
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
-import { createRateLimiter, validateSubscribe } from "./subscribe.js";
-import { SubscriberStore, forwardToWebhook } from "./store.js";
+import { applySecurityHeaders, healthPayload, processSubscribe } from "./handlers.js";
+import { createRateLimiter } from "./subscribe.js";
+import { SubscriberStore } from "./store.js";
 
 export function createApp(store = new SubscriberStore()) {
   const app = express();
@@ -10,36 +11,21 @@ export function createApp(store = new SubscriberStore()) {
   app.set("trust proxy", 1);
 
   app.use((_req, res, next) => {
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-Frame-Options", "DENY");
-    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    applySecurityHeaders(res);
     next();
   });
 
   app.use(express.json({ limit: "16kb" }));
 
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, service: "melanist-api", webhook: Boolean(process.env.NEWSLETTER_WEBHOOK_URL) });
+    res.json(healthPayload());
   });
 
   const limiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 8 });
 
   app.post("/api/subscribe", limiter, async (req, res) => {
-    const v = validateSubscribe((req.body ?? {}) as Record<string, unknown>);
-    if (!v.ok) {
-      res.status(v.status).json({ ok: false, message: v.message });
-      return;
-    }
-    const sub = { email: v.email, source: v.source, consentAt: new Date().toISOString() };
-    try {
-      const added = await store.add(sub);
-      if (added) await forwardToWebhook(sub);
-      res.status(added ? 201 : 200).json({ ok: true, alreadySubscribed: !added });
-    } catch (err) {
-      console.error("[subscribe]", err instanceof Error ? err.message : err);
-      res.status(502).json({ ok: false, message: "We couldn't add you right now. Please try again shortly." });
-    }
+    const result = await processSubscribe((req.body ?? {}) as Record<string, unknown>, store);
+    res.status(result.status).json(result.payload);
   });
 
   app.use("/api", (_req, res) => {

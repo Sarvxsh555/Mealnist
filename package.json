@@ -12,7 +12,7 @@
     "build:web": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "node dist-server/index.js --production",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.api.json --noEmit",
     "test": "vitest run",
     "assets": "python -I scripts/build_assets.py"
   },

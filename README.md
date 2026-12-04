@@ -27,7 +27,13 @@ without changing OS settings.
 
 ## Deploy
 
-**Node host (Render, Railway, Fly.io, a VPS)** — recommended, keeps the signup API:
+**Vercel (recommended one-click / GitHub deploy)** — configured via `vercel.json` and `api/`:
+
+- Builds `dist/` via `npm run build:web` and serves SPA routes with an `/index.html` fallback.
+- Exposes `/api/health` (`api/health.ts`) and `/api/subscribe` (`api/subscribe.ts`) as Node.js serverless functions.
+- Set `NEWSLETTER_WEBHOOK_URL` (and optionally `NEWSLETTER_WEBHOOK_SECRET`) in Vercel Project Environment Variables so Drop 02 signups forward permanently to your ESP.
+
+**Node host (Render, Railway, Fly.io, a VPS)** — runs the unified Express server:
 
 ```bash
 npm ci && npm run build
@@ -37,7 +43,7 @@ npm start            # listens on $PORT
 Set `NEWSLETTER_WEBHOOK_URL` to forward signups to your email provider. Without it,
 signups are appended to `.data/subscribers.json` (set `DATA_DIR` to a persistent disk).
 
-**Static host (Vercel, Netlify, Cloudflare Pages)** — deploy `dist/` with an SPA fallback
+**Other static hosts (Netlify, Cloudflare Pages)** — deploy `dist/` with an SPA fallback
 to `index.html`, and set `VITE_SUBSCRIBE_URL` at build time to a form endpoint
 (a serverless function, Formspree, your ESP's signup URL). Everything else is static.
 

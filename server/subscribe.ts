@@ -28,19 +28,24 @@ export function validateSubscribe(body: Record<string, unknown>): SubscribeValid
 }
 
 /** Tiny in-memory fixed-window rate limiter (per IP). */
-export function createRateLimiter({ windowMs, max }: { windowMs: number; max: number }) {
+export function createIpLimiter({ windowMs, max }: { windowMs: number; max: number }) {
   const hits = new Map<string, { count: number; reset: number }>();
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = req.ip ?? "unknown";
+  return (key: string): boolean => {
     const now = Date.now();
     const entry = hits.get(key);
     if (!entry || entry.reset < now) {
       hits.set(key, { count: 1, reset: now + windowMs });
-      next();
-      return;
+      return true;
     }
     entry.count++;
-    if (entry.count > max) {
+    return entry.count <= max;
+  };
+}
+
+export function createRateLimiter(opts: { windowMs: number; max: number }) {
+  const allow = createIpLimiter(opts);
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!allow(req.ip ?? "unknown")) {
       res.status(429).json({ ok: false, message: "Too many attempts. Try again in a few minutes." });
       return;
     }

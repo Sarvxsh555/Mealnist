@@ -1,0 +1,7 @@
+_archive/
+_staging/
+scripts/
+dist-server/
+.data/
+.claude/
+*.test.ts
